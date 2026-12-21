@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HeartCare Hub AI — Smart Heart Health & Risk Screening</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+      async function sendMessage(message, history = []) {
+        const response = await fetch("http://localhost:3000/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            contents: [
+              ...history,
+              {
+                role: "user",
+                parts: [{ text: message }],
+              },
+            ],
+          }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Something went wrong");
+        }
+
+        return data.reply;
+      }
+    </script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "Roboto", "system-ui", "sans-serif"],
+              display: ["Plus Jakarta Sans", "Inter", "sans-serif"],
+            },
+            colors: {
+              gblue: "#1a73e8",
+              gblueHover: "#1557b0",
+              gred: "#ea4335",
+              gyellow: "#fbbc04",
+              ggreen: "#34a853",
+              gsurface: "#f8f9fa",
+              gborder: "#dadce0",
+              gtext: "#202124",
+              gmuted: "#5f6368",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background:
+          linear-gradient(
+            135deg,
+            rgba(248, 249, 250, 0.88),
+            rgba(232, 240, 254, 0.82)
+          ),
+          url("doctor-patient-bg.jpg") center/cover no-repeat fixed;
+        color: #202124;
+      }
+      .material-card {
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid #dadce0;
+        border-radius: 16px;
+        box-shadow:
+          0 2px 6px rgba(60, 64, 67, 0.08),
+          0 4px 12px rgba(60, 64, 67, 0.05);
+      }
+      .fade-in {
+        animation: fadeIn 0.25s ease-out;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .g-input {
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      .g-input:focus {
+        outline: none;
+        border-color: #1a73e8;
+        box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+      }
+    </style>
+  </head>
+  <body class="min-h-screen font-sans antialiased flex flex-col">
+    <!-- Top Navigation Bar -->
+    <header
+      class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gborder shadow-sm">
+      <div
+        class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div
+          class="flex items-center gap-3 cursor-pointer"
+          onclick="showPage('calculator')">
+          <svg
+            class="w-9 h-9 shrink-0"
+            viewBox="0 0 40 40"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true">
+            <path
+              d="M20 34.5C19.6 34.5 19.2 34.35 18.9 34.08C10.5 26.6 5.5 21.8 5.5 14.9C5.5 10.4 9 7 13.4 7C15.9 7 18.3 8.2 20 10.1C21.7 8.2 24.1 7 26.6 7C31 7 34.5 10.4 34.5 14.9C34.5 21.8 29.5 26.6 21.1 34.08C20.8 34.35 20.4 34.5 20 34.5Z"
+              fill="#e8f0fe" />
+            <path
+              d="M20 10.1C18.3 8.2 15.9 7 13.4 7C9 7 5.5 10.4 5.5 14.9C5.5 17.5 6.5 19.8 8.2 22L20 10.1Z"
+              fill="#EA4335" />
+            <path
+              d="M20 10.1C21.7 8.2 24.1 7 26.6 7C31 7 34.5 10.4 34.5 14.9C34.5 17.5 33.5 19.8 31.8 22L20 10.1Z"
+              fill="#4285F4" />
+            <path
+              d="M8.2 22C10.8 25.4 14.9 29.3 20 34.5V19L8.2 22Z"
+              fill="#FBBC04" />
+            <path
+              d="M31.8 22C29.2 25.4 25.1 29.3 20 34.5V19L31.8 22Z"
+              fill="#34A853" />
+            <path
+              d="M12.5 20H16L18 15.5L21.5 24.5L23.5 20H27.5"
+              stroke="white"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+          <div>
+            <p
+              class="font-display text-lg font-bold tracking-tight leading-none text-gtext">
+              Heart<span class="text-gblue">Care</span> Hub
+              <span
+                class="text-[11px] font-semibold bg-[#e8f0fe] text-gblue px-2 py-0.5 rounded-full ml-1 align-middle"
+                >AI</span
+              >
+            </p>
+            <p class="text-[11px] text-gmuted font-medium mt-0.5">
+              Smart Risk Screening & Live Gemini AI
+            </p>
+          </div>
+        </div>
+
+        <nav class="flex items-center gap-1 sm:gap-2 text-sm">
+          <button
+            id="nav-calculator"
+            onclick="showPage('calculator')"
+            class="px-3.5 py-2 rounded-full font-medium transition bg-[#e8f0fe] text-gblue">
+            Risk Checker
+          </button>
+          <button
+            id="nav-library"
+            onclick="showPage('library')"
+            class="px-3.5 py-2 rounded-full font-medium transition text-gmuted hover:bg-gray-100">
+            Conditions
+          </button>
+          <button
+            id="nav-prevention"
+            onclick="showPage('prevention')"
+            class="px-3.5 py-2 rounded-full font-medium transition text-gmuted hover:bg-gray-100">
+            Prevention
+          </button>
+          <button
+            onclick="toggleAIChat(true)"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-medium bg-gblue hover:bg-gblueHover text-white shadow-sm transition">
+            ✨ Ask AI
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
+      <!-- ==================== PAGE 1: RISK CHECKER ==================== -->
+      <div id="page-calculator" class="fade-in space-y-6">
+        <div class="text-center max-w-2xl mx-auto space-y-2 pb-2">
+          <h1
+            class="font-display text-3xl sm:text-4xl font-bold text-gtext tracking-tight">
+            Smart Heart Disease Risk Checker
+          </h1>
+          <p class="text-gmuted text-sm sm:text-base">
+            Check your risk score, estimated Heart Age, and discuss your results
+            directly with Gemini AI.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Input Form Card -->
+          <section class="lg:col-span-6 material-card p-6 space-y-5">
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3.5">
+              <h2 class="font-display text-lg font-semibold text-gtext">
+                1. Your Health Details
+              </h2>
+              <div class="flex gap-1.5">
+                <button
+                  type="button"
+                  onclick="loadSample('low')"
+                  class="text-xs px-3 py-1 rounded-full bg-[#e6f4ea] text-[#137333] hover:bg-[#ceead6] font-medium transition">
+                  Low
+                </button>
+                <button
+                  type="button"
+                  onclick="loadSample('moderate')"
+                  class="text-xs px-3 py-1 rounded-full bg-[#fef7e0] text-[#b06000] hover:bg-[#feefc3] font-medium transition">
+                  Moderate
+                </button>
+                <button
+                  type="button"
+                  onclick="loadSample('high')"
+                  class="text-xs px-3 py-1 rounded-full bg-[#fce8e6] text-[#c5221f] hover:bg-[#fad2cf] font-medium transition">
+                  High
+                </button>
+              </div>
+            </div>
+
+            <form id="riskForm" class="space-y-4">
+              <div>
+                <label
+                  for="name"
+                  class="block text-sm font-medium text-gtext mb-1"
+                  >Full Name
+                  <span class="text-xs text-gmuted font-normal"
+                    >(for your report)</span
+                  ></label
+                >
+                <input
+                  id="name"
+                  type="text"
+                  placeholder="e.g., Aarav Sharma"
+                  class="g-input w-full px-3 py-2 text-sm bg-white" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label
+                    for="age"
+                    class="block text-sm font-medium text-gtext mb-1"
+                    >Age (years)</label
+                  >
+                  <input
+                    id="age"
+                    type="number"
+                    min="18"
+                    max="120"
+                    required
+                    value="35"
+                    class="g-input w-full px-3 py-2 text-sm bg-white" />
+                </div>
+                <div>
+                  <label
+                    for="cholesterol"
+                    class="block text-sm font-medium text-gtext mb-1"
+                    >Cholesterol (mg/dL)</label
+                  >
+                  <input
+                    id="cholesterol"
+                    type="number"
+                    min="100"
+                    max="600"
+                    required
+                    value="190"
+                    class="g-input w-full px-3 py-2 text-sm bg-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label
+                    for="height"
+                    class="block text-sm font-medium text-gtext mb-1"
+                    >Height (cm)</label
+                  >
+                  <input
+                    id="height"
+                    type="number"
+                    min="100"
+                    max="250"
+                    required
+                    value="170"
+                    oninput="updateBMI()"
+                    class="g-input w-full px-3 py-2 text-sm bg-white" />
+                </div>
+                <div>
+                  <label
+                    for="weight"
+                    class="block text-sm font-medium text-gtext mb-1"
+                    >Weight (kg)</label
+                  >
+                  <input
+                    id="weight"
+                    type="number"
+                    min="30"
+                    max="250"
+                    required
+                    value="68"
+                    oninput="updateBMI()"
+                    class="g-input w-full px-3 py-2 text-sm bg-white" />
+                </div>
+              </div>
+
+              <div
+                class="flex items-center justify-between bg-[#e8f0fe] rounded-lg px-3.5 py-2.5 text-sm">
+                <span class="text-[#1967d2] font-medium">Calculated BMI:</span>
+                <span id="bmiDisplay" class="font-semibold text-[#174ea6]"
+                  >23.5 (Normal)</span
+                >
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label
+                    for="bp"
+                    class="block text-sm font-medium text-gtext mb-1"
+                    >Systolic BP (mmHg)</label
+                  >
+                  <input
+                    id="bp"
+                    type="number"
+                    min="70"
+                    max="250"
+                    required
+                    value="118"
+                    class="g-input w-full px-3 py-2 text-sm bg-white" />
+                </div>
+                <div>
+                  <label
+                    for="sugar"
+                    class="block text-sm font-medium text-gtext mb-1"
+                    >Fasting Sugar &gt; 120?</label
+                  >
+                  <select
+                    id="sugar"
+                    class="g-input w-full px-3 py-2 text-sm bg-white">
+                    <option value="0">No</option>
+                    <option value="1">Yes</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label
+                    for="smoking"
+                    class="block text-sm font-medium text-gtext mb-1"
+                    >Smoking Status</label
+                  >
+                  <select
+                    id="smoking"
+                    class="g-input w-full px-3 py-2 text-sm bg-white">
+                    <option value="0">Non-smoker</option>
+                    <option value="1">Smoker</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    for="activity"
+                    class="block text-sm font-medium text-gtext mb-1"
+                    >Weekly Exercise</label
+                  >
+                  <select
+                    id="activity"
+                    class="g-input w-full px-3 py-2 text-sm bg-white">
+                    <option value="0">Active (150+ min/wk)</option>
+                    <option value="1">Moderate</option>
+                    <option value="2">Sedentary</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  for="conditionSelect"
+                  class="block text-sm font-medium text-gtext mb-1"
+                  >Specific Condition / Concern
+                  <span class="text-xs text-gmuted font-normal"
+                    >(optional)</span
+                  ></label
+                >
+                <select
+                  id="conditionSelect"
+                  class="g-input w-full px-3 py-2 text-sm bg-white">
+                  <option value="">— General Risk Screening —</option>
+                  <option value="angina">Angina (Chest Pain)</option>
+                  <option value="cad">Coronary Artery Disease (CAD)</option>
+                  <option value="hypertension">
+                    Hypertension (High Blood Pressure)
+                  </option>
+                  <option value="arrhythmia">
+                    Arrhythmia (Irregular Heartbeat)
+                  </option>
+                  <option value="heart_failure">Heart Failure</option>
+                </select>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full bg-gblue hover:bg-gblueHover text-white font-medium py-2.5 rounded-full transition shadow-sm">
+                ✨ Calculate Risk & Prepare AI Context
+              </button>
+            </form>
+          </section>
+
+          <!-- Results Card -->
+          <section
+            class="lg:col-span-6 material-card p-6 flex flex-col justify-between space-y-5">
+            <div class="space-y-4">
+              <h2
+                class="font-display text-lg font-semibold text-gtext border-b border-gray-100 pb-3.5">
+                2. Screening Report
+              </h2>
+
+              <div
+                id="resultPlaceholder"
+                class="text-center py-16 text-gmuted text-sm space-y-2">
+                <div
+                  class="w-12 h-12 mx-auto rounded-full bg-[#e8f0fe] flex items-center justify-center text-gblue text-xl">
+                  ✨
+                </div>
+                <p>
+                  Enter your health details and click
+                  <strong>Calculate Risk & Prepare AI Context</strong> to
+                  generate your report.
+                </p>
+              </div>
+
+              <div id="resultContent" class="hidden space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="bg-gsurface rounded-xl p-4 border border-gborder">
+                    <p
+                      id="greetingText"
+                      class="text-xs font-medium text-gmuted uppercase tracking-wide">
+                      Report
+                    </p>
+                    <p
+                      id="riskLabel"
+                      class="font-display text-xl font-bold text-gtext mt-0.5">
+                      Low Risk
+                    </p>
+                    <p
+                      id="scoreValue"
+                      class="font-display text-2xl font-bold text-gblue mt-1">
+                      0<span class="text-sm font-normal text-gmuted">/100</span>
+                    </p>
+                  </div>
+                  <div
+                    class="bg-[#e8f0fe] rounded-xl p-4 border border-[#d2e3fc]">
+                    <p
+                      class="text-xs font-medium text-[#1967d2] uppercase tracking-wide">
+                      Est. Heart Age
+                    </p>
+                    <p
+                      id="heartAgeValue"
+                      class="font-display text-2xl font-bold text-[#174ea6] mt-1">
+                      -- yrs
+                    </p>
+                    <p
+                      id="heartAgeNote"
+                      class="text-xs text-[#1967d2] mt-1"></p>
+                  </div>
+                </div>
+
+                <div
+                  class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                  <div
+                    id="scoreBar"
+                    class="h-3 rounded-full transition-all duration-500 bg-ggreen"
+                    style="width: 0%"></div>
+                </div>
+
+                <div>
+                  <h3 class="text-sm font-semibold text-gtext mb-1.5">
+                    Key Factors Detected
+                  </h3>
+                  <ul
+                    id="breakdownList"
+                    class="space-y-1 text-sm text-gmuted bg-gsurface rounded-xl p-3 border border-gray-100"></ul>
+                </div>
+
+                <div
+                  class="bg-[#e8f0fe] rounded-xl p-4 text-sm text-[#174ea6] space-y-2 border border-[#d2e3fc]">
+                  <p class="font-semibold">Next Steps</p>
+                  <p class="text-xs sm:text-sm">
+                    Ask Gemini AI to reason through your report, prioritize
+                    habits, or draft questions for your doctor.
+                  </p>
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onclick="askAIAboutReport()"
+                      class="px-3.5 py-1.5 rounded-full bg-gblue hover:bg-gblueHover text-white text-xs font-medium shadow-sm transition">
+                      💬 Analyze Report with Gemini AI
+                    </button>
+                    <button
+                      type="button"
+                      onclick="window.print()"
+                      class="px-3.5 py-1.5 rounded-full bg-white hover:bg-gray-50 text-gtext border border-gborder text-xs font-medium transition">
+                      🖨 Print / Save PDF
+                    </button>
+                    <span id="conditionJumpBtn"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- History Chart Card -->
+        <section class="material-card p-6 space-y-4">
+          <div
+            class="flex items-center justify-between border-b border-gray-100 pb-3">
+            <h2 class="font-display text-lg font-semibold text-gtext">
+              3. Your Saved Screening History
+            </h2>
+            <button
+              type="button"
+              onclick="clearHistory()"
+              class="text-xs text-gred hover:underline font-medium">
+              Clear History
+            </button>
+          </div>
+          <div class="h-56">
+            <canvas id="historyChart"></canvas>
+          </div>
+          <ul id="historyList" class="divide-y divide-gray-100 text-sm"></ul>
+        </section>
+      </div>
+
+      <!-- ==================== PAGE 2: CONDITIONS LIBRARY ==================== -->
+      <div id="page-library" class="hidden fade-in space-y-6">
+        <div class="text-center max-w-2xl mx-auto space-y-2 pb-2">
+          <h1
+            class="font-display text-3xl sm:text-4xl font-bold text-gtext tracking-tight">
+            Heart Conditions & Care
+          </h1>
+          <p class="text-gmuted text-sm sm:text-base">
+            Select a condition to review its overview, common causes, prevention
+            checklist, and risk-factor chart.
+          </p>
+        </div>
+        <div
+          id="diseaseGrid"
+          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+
+      <!-- ==================== PAGE 3: INDIVIDUAL DISEASE DETAIL ==================== -->
+      <div id="page-disease-detail" class="hidden fade-in space-y-5">
+        <button
+          onclick="showPage('library')"
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-gblue hover:underline">
+          ← Back to Conditions
+        </button>
+
+        <div class="material-card p-6 sm:p-8 space-y-6">
+          <div
+            class="flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 pb-5">
+            <div class="space-y-2 max-w-2xl">
+              <span
+                id="detailBadge"
+                class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-[#e8f0fe] text-gblue"
+                >Condition</span
+              >
+              <h1
+                id="detailTitle"
+                class="font-display text-3xl font-bold text-gtext"></h1>
+              <p
+                id="detailSubtitle"
+                class="text-gmuted text-sm sm:text-base"></p>
+            </div>
+            <button
+              onclick="showPage('calculator')"
+              class="px-5 py-2 rounded-full bg-gblue hover:bg-gblueHover text-white text-sm font-medium shadow-sm transition">
+              Check Risk Score
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 space-y-6">
+              <div>
+                <h2 class="font-display text-lg font-semibold text-gtext mb-2">
+                  Overview
+                </h2>
+                <p
+                  id="detailAbout"
+                  class="text-gmuted text-sm leading-relaxed"></p>
+              </div>
+              <div>
+                <h2 class="font-display text-lg font-semibold text-gtext mb-2">
+                  Common Causes & Risk Factors
+                </h2>
+                <ul
+                  id="detailCauses"
+                  class="space-y-2 text-sm text-gmuted"></ul>
+              </div>
+              <div class="bg-[#e6f4ea] rounded-xl p-5 border border-[#ceead6]">
+                <h2
+                  class="font-display text-lg font-semibold text-[#137333] mb-2">
+                  Preventive Steps
+                </h2>
+                <ul
+                  id="detailPrevention"
+                  class="space-y-2 text-sm text-[#137333]"></ul>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5">
+              <div class="bg-gsurface rounded-xl border border-gborder p-4">
+                <h3
+                  id="detailChartTitle"
+                  class="text-sm font-semibold text-gtext mb-3">
+                  Factor Impact
+                </h3>
+                <div class="h-64">
+                  <canvas id="diseaseChart"></canvas>
+                </div>
+                <p class="text-[11px] text-gmuted mt-2 text-center">
+                  Relative contribution of major risk factors.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 4: GENERAL PREVENTION ==================== -->
+      <div id="page-prevention" class="hidden fade-in space-y-6">
+        <div class="text-center max-w-2xl mx-auto space-y-2 pb-2">
+          <h1
+            class="font-display text-3xl sm:text-4xl font-bold text-gtext tracking-tight">
+            Daily Heart Prevention
+          </h1>
+          <p class="text-gmuted text-sm sm:text-base">
+            Practical everyday habits that support long-term cardiovascular
+            health.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div class="material-card p-6 space-y-2">
+            <div
+              class="w-10 h-10 rounded-full bg-[#e8f0fe] text-gblue flex items-center justify-center text-lg">
+              🏃
+            </div>
+            <h3 class="font-display text-lg font-semibold text-gtext">
+              Stay Physically Active
+            </h3>
+            <p class="text-sm text-gmuted">
+              Aim for at least 150 minutes of moderate aerobic activity per
+              week, like brisk walking, cycling, or swimming.
+            </p>
+          </div>
+          <div class="material-card p-6 space-y-2">
+            <div
+              class="w-10 h-10 rounded-full bg-[#e6f4ea] text-[#137333] flex items-center justify-center text-lg">
+              🥗
+            </div>
+            <h3 class="font-display text-lg font-semibold text-gtext">
+              Heart-Healthy Diet
+            </h3>
+            <p class="text-sm text-gmuted">
+              Focus on vegetables, fruits, whole grains, and lean proteins, and
+              limit excess salt, trans fats, and added sugars.
+            </p>
+          </div>
+          <div class="material-card p-6 space-y-2">
+            <div
+              class="w-10 h-10 rounded-full bg-[#fce8e6] text-gred flex items-center justify-center text-lg">
+              🚭
+            </div>
+            <h3 class="font-display text-lg font-semibold text-gtext">
+              Avoid Tobacco
+            </h3>
+            <p class="text-sm text-gmuted">
+              Smoking damages blood vessel linings and raises blood pressure.
+              Quitting lowers risk over time at any age.
+            </p>
+          </div>
+          <div class="material-card p-6 space-y-2">
+            <div
+              class="w-10 h-10 rounded-full bg-[#fef7e0] text-[#b06000] flex items-center justify-center text-lg">
+              🩺
+            </div>
+            <h3 class="font-display text-lg font-semibold text-gtext">
+              Monitor Key Numbers
+            </h3>
+            <p class="text-sm text-gmuted">
+              Track blood pressure, cholesterol, fasting blood sugar, and BMI
+              through routine health checkups.
+            </p>
+          </div>
+          <div class="material-card p-6 space-y-2">
+            <div
+              class="w-10 h-10 rounded-full bg-[#e8f0fe] text-gblue flex items-center justify-center text-lg">
+              😴
+            </div>
+            <h3 class="font-display text-lg font-semibold text-gtext">
+              Quality Sleep
+            </h3>
+            <p class="text-sm text-gmuted">
+              Consistently getting 7–9 hours of sleep helps regulate blood
+              pressure, stress hormones, and metabolism.
+            </p>
+          </div>
+          <div class="material-card p-6 space-y-2">
+            <div
+              class="w-10 h-10 rounded-full bg-[#e6f4ea] text-[#137333] flex items-center justify-center text-lg">
+              🧘
+            </div>
+            <h3 class="font-display text-lg font-semibold text-gtext">
+              Manage Stress
+            </h3>
+            <p class="text-sm text-gmuted">
+              Chronic stress can contribute to unhealthy habits and elevated
+              blood pressure. Practice breathing or regular breaks.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Floating AI Chat Button -->
+    <button
+      id="aiFab"
+      onclick="toggleAIChat()"
+      class="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-gblue hover:bg-gblueHover text-white font-medium text-sm shadow-lg transition">
+      <span>✨</span> <span>VINAYAK AI</span>
+    </button>
+
+    <!-- Slide-Up AI Chat Panel -->
+    <aside
+      id="aiChatPanel"
+      class="hidden fixed bottom-20 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-md bg-white border border-gborder rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+      style="height: 480px">
+      <div
+        class="bg-gblue text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <p class="font-display font-semibold text-sm leading-tight">
+            ✨ DHAK DHAK AI
+          </p>
+          <p id="aiModeLabel" class="text-[11px] text-blue-100 leading-tight">
+            Connecting to Gemini...
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            onclick="clearChatHistory()"
+            title="Clear chat thread"
+            class="text-xs bg-white/15 hover:bg-white/25 px-2 py-1 rounded-full">
+            Clear
+          </button>
+
+          <button
+            onclick="toggleAIChat(false)"
+            class="text-white/90 hover:text-white text-lg leading-none">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div
+        id="aiMessages"
+        class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f8f9fa] text-sm">
+        <div
+          class="bg-white border border-gborder rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-gtext shadow-sm">
+          Ask anything about your screening report, heart health, or general
+          medical information. Gemini AI is ready to help.
+        </div>
+      </div>
+
+      <!-- Input Bar -->
+      <form
+        id="aiChatForm"
+        class="p-3 bg-white border-t border-gborder flex gap-2">
+        <input
+          id="aiUserInput"
+          type="text"
+          placeholder="Ask Gemini AI..."
+          class="g-input flex-1 px-3 py-2 text-sm bg-white" />
+        <button
+          id="aiSendBtn"
+          type="submit"
+          class="px-4 py-2 rounded-full bg-gblue hover:bg-gblueHover text-white text-sm font-medium transition disabled:opacity-50">
+          Send
+        </button>
+      </form>
+    </aside>
+
+    <footer
+      class="border-t border-gborder bg-white/90 backdrop-blur mt-10 py-5 px-4 text-center text-xs text-gmuted">
+      <strong class="text-gtext">HEALTH CARE HUB</strong> · Personal heart risk
+      screening & AI assistant. Always consult a qualified physician for medical
+      diagnosis, treatment, or urgent symptoms.
+    </footer>
+
+    <script>
+      const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+      const DISEASES = {
+        angina: {
+          title: "Angina",
+          badge: "Chest Pain / Reduced Flow",
+          subtitle:
+            "Chest pain or discomfort caused when the heart muscle doesn't get enough oxygen-rich blood.",
+          about:
+            "Angina is a symptom of an underlying heart problem, usually coronary artery disease. It often feels like pressure, squeezing, fullness, or pain in the center of the chest, and may spread to the shoulders, arms, neck, jaw, or back.",
+          causes: [
+            "Narrowed coronary arteries due to plaque buildup (atherosclerosis)",
+            "High blood pressure increasing the heart's workload",
+            "High LDL ('bad') cholesterol and smoking",
+            "Physical exertion or severe emotional stress triggering temporary demand spikes",
+            "Diabetes or sedentary lifestyle",
+          ],
+          prevention: [
+            "Quit smoking and avoid secondhand smoke",
+            "Manage blood pressure, cholesterol, and blood sugar with a doctor",
+            "Follow a low-saturated-fat, low-sodium diet rich in fiber",
+            "Exercise gradually as recommended by a healthcare provider",
+            "Take prescribed medications consistently and seek immediate care for sudden/severe chest pain",
+          ],
+          chartTitle: "Common Angina Triggers & Risk Factors (%)",
+          chartLabels: [
+            "CAD / Plaque",
+            "High BP",
+            "Smoking",
+            "High Chol.",
+            "Stress",
+          ],
+          chartData: [80, 65, 55, 60, 45],
+          chartColor: "#EA4335",
+        },
+        cad: {
+          title: "Coronary Artery Disease (CAD)",
+          badge: "Blocked Arteries",
+          subtitle:
+            "The most common type of heart disease, caused by plaque buildup inside the heart's main blood vessels.",
+          about:
+            "Coronary Artery Disease develops gradually over years as cholesterol, fat, and other substances form plaque on the artery walls. Over time, arteries narrow and restrict blood flow to the heart muscle.",
+          causes: [
+            "Elevated LDL cholesterol and triglycerides",
+            "Long-term high blood pressure",
+            "Smoking or tobacco use",
+            "Diabetes or insulin resistance",
+            "Family history of early heart disease and physical inactivity",
+          ],
+          prevention: [
+            "Maintain a healthy weight and balanced diet",
+            "Aim for 150+ minutes of moderate weekly cardio exercise",
+            "Keep blood pressure and cholesterol in target ranges",
+            "Avoid trans fats, excessive sugar, and smoking",
+            "Schedule routine cardiovascular screenings",
+          ],
+          chartTitle: "Relative Risk Factor Weight in CAD",
+          chartLabels: [
+            "High Chol.",
+            "Smoking",
+            "High BP",
+            "Diabetes",
+            "Inactivity",
+          ],
+          chartData: [75, 70, 68, 60, 50],
+          chartColor: "#1a73e8",
+        },
+        hypertension: {
+          title: "Hypertension (High Blood Pressure)",
+          badge: "Blood Pressure",
+          subtitle:
+            "A condition where the force of blood against artery walls is consistently too high.",
+          about:
+            "Often called the 'silent killer' because it rarely causes obvious symptoms, untreated high blood pressure strains the heart and damages blood vessels over time, increasing the risk of stroke, heart attack, and kidney issues.",
+          causes: [
+            "High sodium (salt) intake and low potassium diet",
+            "Overweight or obesity",
+            "Lack of regular physical activity",
+            "Chronic stress, poor sleep, and excessive alcohol",
+            "Genetics and aging",
+          ],
+          prevention: [
+            "Reduce daily salt intake and avoid heavily processed foods",
+            "Practice regular aerobic exercise (walking, cycling, swimming)",
+            "Maintain a healthy BMI and limit alcohol consumption",
+            "Monitor blood pressure at home or during checkups",
+            "Manage stress and get 7–9 hours of quality sleep",
+          ],
+          chartTitle: "Lifestyle Impact on Lowering BP (mmHg)",
+          chartLabels: [
+            "Weight Loss",
+            "DASH Diet",
+            "Low Sodium",
+            "Exercise",
+            "Less Alcohol",
+          ],
+          chartData: [10, 11, 6, 7, 4],
+          chartColor: "#4285F4",
+        },
+        arrhythmia: {
+          title: "Arrhythmia",
+          badge: "Heart Rhythm",
+          subtitle:
+            "An irregular heartbeat where the heart beats too fast, too slow, or unevenly.",
+          about:
+            "Arrhythmias occur when the electrical signals that coordinate heartbeats don't work properly. Some are harmless, while others (like atrial fibrillation) require monitoring and treatment to prevent complications.",
+          causes: [
+            "Coronary artery disease or prior heart attack scarring",
+            "High blood pressure and electrolyte imbalances",
+            "Excess caffeine, alcohol, nicotine, or certain stimulants",
+            "Thyroid disorders or sleep apnea",
+            "Severe stress or dehydration",
+          ],
+          prevention: [
+            "Limit excessive caffeine, energy drinks, and alcohol",
+            "Stay hydrated and maintain balanced electrolytes",
+            "Treat underlying sleep apnea or thyroid conditions",
+            "Avoid tobacco and manage stress regularly",
+            "Follow up with a doctor if you notice fluttering, dizziness, or racing pulse",
+          ],
+          chartTitle: "Common Arrhythmia Contributors",
+          chartLabels: [
+            "High BP",
+            "CAD",
+            "Alcohol/Caff.",
+            "Stress",
+            "Sleep Apnea",
+          ],
+          chartData: [62, 58, 52, 48, 40],
+          chartColor: "#FBBC04",
+        },
+        heart_failure: {
+          title: "Heart Failure",
+          badge: "Pumping Function",
+          subtitle:
+            "A condition where the heart muscle doesn't pump blood as well as it should to meet the body's needs.",
+          about:
+            "Heart failure doesn't mean the heart has stopped working—it means it is weaker or stiffer than normal. Common symptoms include shortness of breath, fatigue, and swelling in the legs, ankles, or feet.",
+          causes: [
+            "Long-standing uncontrolled high blood pressure",
+            "Coronary artery disease or previous heart attack",
+            "Heart valve disorders or cardiomyopathies",
+            "Diabetes and severe obesity",
+            "Persistent irregular heart rhythms",
+          ],
+          prevention: [
+            "Control blood pressure, diabetes, and cholesterol early",
+            "Stay physically active and maintain a healthy weight",
+            "Limit sodium and fluid overload if advised by a doctor",
+            "Avoid smoking and excessive alcohol use",
+            "Attend regular checkups to catch heart issues before they progress",
+          ],
+          chartTitle: "Primary Underlying Causes (%)",
+          chartLabels: ["CAD", "High BP", "Diabetes", "Valve Disease", "Other"],
+          chartData: [65, 55, 42, 30, 20],
+          chartColor: "#34A853",
+        },
+      };
+
+      let historyChartInstance = null;
+      let diseaseChartInstance = null;
+      let lastReport = null;
+      let chatHistory = []; // Gemini multi-turn contents: [{ role: 'user'|'model', parts: [{ text }] }]
+      let isGenerating = false;
+
+      function showPage(pageId) {
+        ["calculator", "library", "disease-detail", "prevention"].forEach(
+          (id) => {
+            document.getElementById(`page-${id}`).classList.add("hidden");
+          },
+        );
+        document.getElementById(`page-${pageId}`).classList.remove("hidden");
+
+        ["calculator", "library", "prevention"].forEach((id) => {
+          const btn = document.getElementById(`nav-${id}`);
+          if (btn) {
+            btn.className =
+              id === pageId || (pageId === "disease-detail" && id === "library")
+                ? "px-3.5 py-2 rounded-full font-medium transition bg-[#e8f0fe] text-gblue"
+                : "px-3.5 py-2 rounded-full font-medium transition text-gmuted hover:bg-gray-100";
+          }
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderDiseaseLibrary() {
+        const grid = document.getElementById("diseaseGrid");
+        grid.innerHTML = Object.entries(DISEASES)
+          .map(
+            ([key, d]) => `
+        <div onclick="openDisease('${key}')" class="cursor-pointer material-card p-6 transition flex flex-col justify-between space-y-4">
+          <div class="space-y-2">
+            <span class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#e8f0fe] text-gblue">${d.badge}</span>
+            <h2 class="font-display text-xl font-bold text-gtext">${d.title}</h2>
+            <p class="text-sm text-gmuted">${d.subtitle}</p>
+          </div>
+          <div class="text-sm font-semibold text-gblue">Open care guide & graph →</div>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      function openDisease(key) {
+        const d = DISEASES[key];
+        if (!d) return;
+
+        document.getElementById("detailBadge").textContent = d.badge;
+        document.getElementById("detailTitle").textContent = d.title;
+        document.getElementById("detailSubtitle").textContent = d.subtitle;
+        document.getElementById("detailAbout").textContent = d.about;
+        document.getElementById("detailCauses").innerHTML = d.causes
+          .map(
+            (c) =>
+              `<li class="flex gap-2"><span class="text-gred font-bold">•</span><span>${c}</span></li>`,
+          )
+          .join("");
+        document.getElementById("detailPrevention").innerHTML = d.prevention
+          .map(
+            (p) =>
+              `<li class="flex gap-2"><span class="text-[#137333] font-bold">✓</span><span>${p}</span></li>`,
+          )
+          .join("");
+        document.getElementById("detailChartTitle").textContent = d.chartTitle;
+
+        showPage("disease-detail");
+
+        const ctx = document.getElementById("diseaseChart").getContext("2d");
+        if (diseaseChartInstance) diseaseChartInstance.destroy();
+        diseaseChartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: d.chartLabels,
+            datasets: [
+              {
+                label: d.title,
+                data: d.chartData,
+                backgroundColor: d.chartColor,
+                borderRadius: 6,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } },
+          },
+        });
+      }
+
+      function getBMI() {
+        const h = parseFloat(document.getElementById("height").value) / 100;
+        const w = parseFloat(document.getElementById("weight").value);
+        if (!h || !w) return 0;
+        return w / (h * h);
+      }
+
+      function updateBMI() {
+        const bmi = getBMI();
+        const el = document.getElementById("bmiDisplay");
+        if (!bmi) {
+          el.textContent = "--";
+          return;
+        }
+        let label = "Normal";
+        if (bmi < 18.5) label = "Underweight";
+        else if (bmi >= 25 && bmi < 30) label = "Overweight";
+        else if (bmi >= 30) label = "Obese";
+        el.textContent = `${bmi.toFixed(1)} (${label})`;
+      }
+
+      function loadSample(level) {
+        if (level === "low") {
+          document.getElementById("name").value = "Aarav";
+          document.getElementById("age").value = 28;
+          document.getElementById("cholesterol").value = 175;
+          document.getElementById("height").value = 175;
+          document.getElementById("weight").value = 68;
+          document.getElementById("bp").value = 115;
+          document.getElementById("sugar").value = "0";
+          document.getElementById("smoking").value = "0";
+          document.getElementById("activity").value = "0";
+          document.getElementById("conditionSelect").value = "";
+        } else if (level === "moderate") {
+          document.getElementById("name").value = "Priya";
+          document.getElementById("age").value = 46;
+          document.getElementById("cholesterol").value = 225;
+          document.getElementById("height").value = 165;
+          document.getElementById("weight").value = 76;
+          document.getElementById("bp").value = 135;
+          document.getElementById("sugar").value = "0";
+          document.getElementById("smoking").value = "0";
+          document.getElementById("activity").value = "1";
+          document.getElementById("conditionSelect").value = "hypertension";
+        } else {
+          document.getElementById("name").value = "Rohan";
+          document.getElementById("age").value = 62;
+          document.getElementById("cholesterol").value = 280;
+          document.getElementById("height").value = 170;
+          document.getElementById("weight").value = 94;
+          document.getElementById("bp").value = 158;
+          document.getElementById("sugar").value = "1";
+          document.getElementById("smoking").value = "1";
+          document.getElementById("activity").value = "2";
+          document.getElementById("conditionSelect").value = "angina";
+        }
+        updateBMI();
+      }
+
+      document.getElementById("riskForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const name = document.getElementById("name").value.trim() || "Guest";
+        const age = parseFloat(document.getElementById("age").value);
+        const cholesterol = parseFloat(
+          document.getElementById("cholesterol").value,
+        );
+        const bmi = getBMI();
+        const bp = parseFloat(document.getElementById("bp").value);
+        const sugar = parseInt(document.getElementById("sugar").value, 10);
+        const smoking = parseInt(document.getElementById("smoking").value, 10);
+        const activity = parseInt(
+          document.getElementById("activity").value,
+          10,
+        );
+        const selectedCondition =
+          document.getElementById("conditionSelect").value;
+
+        let score = 0;
+        const factors = [];
+
+        if (age >= 60) {
+          score += 20;
+          factors.push("Age 60+ (+20 pts)");
+        } else if (age >= 45) {
+          score += 12;
+          factors.push("Age 45–59 (+12 pts)");
+        } else {
+          score += 4;
+          factors.push("Age under 45 (+4 pts)");
+        }
+
+        if (cholesterol >= 240) {
+          score += 20;
+          factors.push("High cholesterol ≥ 240 mg/dL (+20 pts)");
+        } else if (cholesterol >= 200) {
+          score += 12;
+          factors.push("Borderline cholesterol 200–239 mg/dL (+12 pts)");
+        } else {
+          factors.push("Cholesterol in desirable range (+0 pts)");
+        }
+
+        if (bp >= 140) {
+          score += 20;
+          factors.push("Elevated systolic BP ≥ 140 mmHg (+20 pts)");
+        } else if (bp >= 120) {
+          score += 10;
+          factors.push(
+            "Moderately elevated systolic BP 120–139 mmHg (+10 pts)",
+          );
+        } else {
+          factors.push("Systolic BP under 120 mmHg (+0 pts)");
+        }
+
+        if (bmi >= 30) {
+          score += 12;
+          factors.push(`BMI ${bmi.toFixed(1)} in obese range (+12 pts)`);
+        } else if (bmi >= 25) {
+          score += 6;
+          factors.push(`BMI ${bmi.toFixed(1)} in overweight range (+6 pts)`);
+        } else {
+          factors.push(
+            `BMI ${bmi.toFixed(1)} in normal/underweight range (+0 pts)`,
+          );
+        }
+
+        if (smoking === 1) {
+          score += 14;
+          factors.push("Current smoker (+14 pts)");
+        }
+        if (sugar === 1) {
+          score += 8;
+          factors.push("Fasting blood sugar > 120 mg/dL (+8 pts)");
+        }
+        if (activity === 2) {
+          score += 6;
+          factors.push("Sedentary lifestyle (+6 pts)");
+        } else if (activity === 1) {
+          score += 3;
+          factors.push("Moderate activity (+3 pts)");
+        }
+
+        score = Math.min(100, score);
+
+        let ageDelta = Math.round((score - 22) / 5);
+        if (ageDelta < -5) ageDelta = -5;
+        if (ageDelta > 18) ageDelta = 18;
+        const heartAge = Math.max(18, Math.round(age + ageDelta));
+
+        let label = "Low Risk";
+        let barColor = "bg-ggreen";
+        let textColor = "text-[#137333]";
+
+        if (score >= 60) {
+          label = "High Risk";
+          barColor = "bg-gred";
+          textColor = "text-[#c5221f]";
+        } else if (score >= 30) {
+          label = "Moderate Risk";
+          barColor = "bg-gyellow";
+          textColor = "text-[#b06000]";
+        }
+
+        lastReport = {
+          name,
+          age,
+          cholesterol,
+          bmi: Number(bmi.toFixed(1)),
+          bp,
+          sugar: sugar === 1 ? "Yes (>120)" : "No",
+          smoking: smoking === 1 ? "Smoker" : "Non-smoker",
+          activity:
+            activity === 0
+              ? "Active"
+              : activity === 1
+                ? "Moderate"
+                : "Sedentary",
+          condition: selectedCondition
+            ? DISEASES[selectedCondition].title
+            : "General",
+          score,
+          label,
+          heartAge,
+          factors,
+        };
+
+        document.getElementById("resultPlaceholder").classList.add("hidden");
+        document.getElementById("resultContent").classList.remove("hidden");
+        document.getElementById("greetingText").textContent =
+          `Report for ${name}`;
+        const riskEl = document.getElementById("riskLabel");
+        riskEl.textContent = label;
+        riskEl.className = `font-display text-xl font-bold mt-0.5 ${textColor}`;
+        document.getElementById("scoreValue").innerHTML =
+          `${score}<span class="text-sm font-normal text-gmuted">/100</span>`;
+        document.getElementById("heartAgeValue").textContent =
+          `${heartAge} yrs`;
+        document.getElementById("heartAgeNote").textContent =
+          ageDelta > 0
+            ? `+${ageDelta} yrs above actual age`
+            : ageDelta < 0
+              ? `${Math.abs(ageDelta)} yrs younger than actual age`
+              : "Matches your actual age";
+
+        const bar = document.getElementById("scoreBar");
+        bar.style.width = `${score}%`;
+        bar.className = `h-3 rounded-full transition-all duration-500 ${barColor}`;
+
+        document.getElementById("breakdownList").innerHTML = factors
+          .map((f) => `<li>• ${f}</li>`)
+          .join("");
+
+        const jumpContainer = document.getElementById("conditionJumpBtn");
+        if (selectedCondition && DISEASES[selectedCondition]) {
+          jumpContainer.innerHTML = `
+          <button type="button" onclick="openDisease('${selectedCondition}')" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-gray-50 text-gblue border border-[#d2e3fc] text-xs font-medium transition">
+            Open ${DISEASES[selectedCondition].title} Guide →
+          </button>
+        `;
+        } else {
+          jumpContainer.innerHTML = "";
+        }
+
+        saveHistory({
+          name,
+          score,
+          label,
+          time: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        });
+      });
+
+      // ---------- History Storage & Chart ----------
+      function getHistory() {
+        return JSON.parse(localStorage.getItem("heartRiskHistory") || "[]");
+      }
+
+      function saveHistory(entry) {
+        const history = getHistory();
+        history.push(entry);
+        if (history.length > 10) history.shift();
+        localStorage.setItem("heartRiskHistory", JSON.stringify(history));
+        renderHistory();
+      }
+
+      function clearHistory() {
+        localStorage.removeItem("heartRiskHistory");
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const history = getHistory();
+        const list = document.getElementById("historyList");
+        list.innerHTML =
+          history.length === 0
+            ? '<li class="py-3 text-gmuted text-center">No saved screenings yet.</li>'
+            : history
+                .slice()
+                .reverse()
+                .map(
+                  (item) => `
+            <li class="py-2.5 flex items-center justify-between">
+              <span><strong class="font-medium text-gtext">${item.name}</strong> <span class="text-gmuted text-xs">(${item.time})</span></span>
+              <span class="font-semibold text-gtext">${item.score}/100 · <span class="text-gmuted font-normal">${item.label}</span></span>
+            </li>
+          `,
+                )
+                .join("");
+
+        const ctx = document.getElementById("historyChart").getContext("2d");
+        if (historyChartInstance) historyChartInstance.destroy();
+        historyChartInstance = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: history.map((h) => `${h.name} (${h.time})`),
+            datasets: [
+              {
+                label: "Risk Score",
+                data: history.map((h) => h.score),
+                borderColor: "#1a73e8",
+                backgroundColor: "rgba(26, 115, 232, 0.12)",
+                tension: 0.3,
+                fill: true,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { min: 0, max: 100 } },
+          },
+        });
+      } // ---------- Live Gemini AI Assistant (No Scripted Fallback) ----------
+      function toggleAIChat(forceState) {
+        const panel = document.getElementById("aiChatPanel");
+        if (typeof forceState === "boolean")
+          panel.classList.toggle("hidden", !forceState);
+        else panel.classList.toggle("hidden");
+      }
+
+      function clearChatHistory() {
+        chatHistory = [];
+        document.getElementById("aiMessages").innerHTML = `
+        <div class="bg-white border border-gborder rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-gtext shadow-sm">
+          Conversation cleared. Ask anything about your heart health or screening report.
+        </div>
+      `;
+      }
+
+      function escapeHtml(str) {
+        return str.replace(
+          /[&<>"']/g,
+          (m) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[m],
+        );
+      }
+
+      function formatAIResponse(text) {
+        return escapeHtml(text)
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\n/g, "<br>");
+      }
+
+      function appendMessage(role, html, id) {
+        const box = document.getElementById("aiMessages");
+        const div = document.createElement("div");
+        if (id) div.id = id;
+        div.className =
+          role === "user"
+            ? "ml-auto max-w-[85%] bg-gblue text-white rounded-2xl rounded-tr-sm px-3.5 py-2 shadow-sm"
+            : "mr-auto max-w-[90%] bg-white border border-gborder text-gtext rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-sm";
+        div.innerHTML = html;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function askAIAboutReport() {
+        toggleAIChat(true);
+        if (!lastReport) return;
+        const prompt =
+          "Analyze my latest screening report, highlight the biggest risk drivers, and give 3 prioritized lifestyle adjustments plus questions to ask my doctor.";
+        sendToGemini(prompt);
+      }
+
+      function buildSystemInstruction() {
+        const reportSummary = lastReport
+          ? `Latest screening report: Name=${lastReport.name}, Age=${lastReport.age}, EstHeartAge=${lastReport.heartAge}, Score=${lastReport.score}/100 (${lastReport.label}), Cholesterol=${lastReport.cholesterol} mg/dL, BMI=${lastReport.bmi}, SystolicBP=${lastReport.bp} mmHg, Sugar=${lastReport.sugar}, Smoking=${lastReport.smoking}, Activity=${lastReport.activity}, Concern=${lastReport.condition}.`
+          : "No screening report has been calculated yet.";
+
+        return [
+          "You are HeartCare AI, a thoughtful, reasoning-driven cardiovascular health assistant inside HeartCare Hub.",
+          "Answer naturally using your own reasoning rather than canned templates.",
+          "Be concise, structured, and clear. If urgent red-flag symptoms (chest pain, shortness of breath, fainting, stroke signs) are mentioned, advise immediate emergency care first.",
+          "Clarify that your guidance supports doctor visits and does not replace a formal medical diagnosis.",
+          reportSummary,
+        ].join(" ");
+      }
+
+      async function sendToGemini(question) {
+        if (isGenerating) return;
+
+        isGenerating = true;
+
+        const sendBtn = document.getElementById("aiSendBtn");
+        sendBtn.disabled = true;
+
+        appendMessage("user", escapeHtml(question));
+
+        const thinkingId = "thinking-" + Date.now();
+
+        appendMessage(
+          "ai",
+          '<span class="text-muted italic">Thinking with Gemini...</span>',
+          thinkingId,
+        );
+
+        const nextContents = [
+          ...chatHistory,
+          { role: "user", parts: [{ text: question }] },
+        ];
+
+        try {
+          const response = await fetch("http://localhost:3000/api/chat", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              contents: nextContents,
+              systemInstruction: buildSystemInstruction(),
+            }),
+          });
+
+          const data = await response.json();
+          document.getElementById("aiModeLabel").textContent =
+            "Gemini Connected";
+
+          if (!response.ok) {
+            throw new Error(data.error || "Gemini request failed");
+          }
+
+          const reply = data.reply?.trim();
+
+          if (!reply) {
+            throw new Error("Gemini returned an empty response.");
+          }
+
+          chatHistory = [
+            ...nextContents.slice(-12),
+            { role: "model", parts: [{ text: reply }] },
+          ];
+
+          appendMessage("ai", formatAIResponse(reply));
+        } catch (err) {
+          console.error("Gemini error:", err);
+
+          appendMessage(
+            "ai",
+            `<strong>Connection Error:</strong> ${escapeHtml(err.message)}`,
+          );
+        } finally {
+          const thinkingEl = document.getElementById(thinkingId);
+          if (thinkingEl) thinkingEl.remove();
+
+          isGenerating = false;
+          sendBtn.disabled = false;
+        }
+      }
+
+      document.getElementById("aiChatForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("aiUserInput");
+        const q = input.value.trim();
+        if (!q) return;
+        input.value = "";
+        sendToGemini(q);
+      });
+
+      // Init
+
+      renderDiseaseLibrary();
+      updateBMI();
+      renderHistory();
+    </script>
+  </body>
+</html>
